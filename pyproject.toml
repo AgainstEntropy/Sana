@@ -24,7 +24,7 @@ dependencies = [
     "wheel",
     "psutil",
     "ninja",
-    "diffusers>=0.37.0",
+    "diffusers>=0.38.0",
     "clip@git+https://github.com/openai/CLIP.git",
     "gradio",
     "image-reward",
@@ -42,14 +42,13 @@ dependencies = [
     "tensorboard",
     "tensorboardX",
     "timm==0.6.13",
-    "torch==2.9.1",
-    "torchaudio==2.9.1",
-    "torchvision==0.24.1",
-    "transformers==4.57.3",
-    "triton==3.5.1",
+    "torch==2.11.0",
+    "torchaudio==2.11.0",
+    "torchvision==0.26.0",
+    "transformers>=5.9.0",
+    "triton==3.6.0",
     "wandb",
     "webdataset",
-    "xformers==0.0.33.post2",
     "yapf",
     "spaces",
     "matplotlib",
@@ -80,7 +79,7 @@ sana-upload = "sana.cli.upload2hf:main"
 [project.urls]
 
 [tool.pip]
-extra-index-url = ["https://download.pytorch.org/whl/cu128"]
+extra-index-url = ["https://download.pytorch.org/whl/cu130"]
 
 [tool.black]
 line-length = 120

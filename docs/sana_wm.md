@@ -31,10 +31,32 @@ SANA-WM completes pre-training in 15 days on 64 H100s and generates a 60s 720p c
 
 ## ⚙️ Environment Setup
 
+### Option A — conda (upstream)
+
 ```bash
 bash ./environment_setup.sh sana
 conda activate sana
 ```
+
+This pins `torch==2.9.1+cu128`, `xformers==0.0.33.post2`, mmcv 1.7.2, Pi3X, and flash-attn. It is the canonical recipe and the one CI validates against.
+
+### Option B — uv venv (aligned with sglang main, `torch==2.11.0+cu130`)
+
+Use this when you want the Sana env to match an sglang checkout that pins `torch==2.11.0`, or when conda is not available on the host.
+
+```bash
+bash ./environment_setup_uv.sh                # creates ./.venv
+source .venv/bin/activate
+```
+
+The script creates a project-local Python 3.11 venv via `uv`, patches `pyproject.toml` to the `torch 2.11.0+cu130 / torchvision 0.26.0 / torchaudio 2.11.0 / triton 3.6.0` stack (and drops the `xformers==0.0.33.post2` pin, which has no torch-2.11 wheel), installs mmcv 1.7.2 with `--no-build-isolation --no-cache` so it links against the env's torch ABI, and finally runs `uv pip install -e .` for the rest. It is idempotent — re-running reconciles versions and re-applies the pyproject patch.
+
+**Caveats:**
+
+- **No `xformers`, no `flash-attn`, no `Pi3` are installed.** SANA-WM doesn't need any of them: `xformers` is gated by `ENABLE_XFORMERS=1` (default `0`) and the entrypoint additionally sets `DISABLE_XFORMERS=1`; the `flash_attn` import in `diffusion/model/wan/attention.py` is wrapped in `try/except ModuleNotFoundError` and only reached on the Wan pipelines (SANA-WM Stage-1 uses Triton-based hybrid linear attention and Stage-2 goes through diffusers' LTX-2 modules); `Pi3X` is only loaded when `--intrinsics` is omitted, and all `asset/sana_wm/demo_*` examples ship a matching `*_intrinsics.npy`. The setup script prints copy-pasteable install lines for each add-on at the end — install only what you actually need.
+- **`diffusers>=0.38.0` (pre-release deps).** The SANA-WM refiner expects `LTX2Attention.to_gate_logits`, which only landed in diffusers 0.38. The pyproject pin is bumped to `>=0.38.0` to match. diffusers 0.38 itself depends on `safetensors>=0.8.0rc0` (a pre-release) and on `huggingface-hub>=1.x`, which forces a corresponding `transformers` bump — the setup script installs the upgraded `diffusers / huggingface-hub / transformers` set together with `--prerelease allow`.
+- **`setuptools<80` is hard-pinned** because mmcv 1.7.2's `setup.py` imports `pkg_resources`, which setuptools ≥80 no longer ships. If a later `uv pip install` bumps setuptools past 80, re-pin with `uv pip install "setuptools<80"`.
+- **Don't mass-uninstall `nvidia-*-cu12` packages from this venv.** The cu13 nvidia wheels share the `nvidia/cu13/lib/` namespace, so if the venv ever ends up with both cu12 and cu13 stacks installed (e.g. you manually upgrade torch later), `uv pip uninstall nvidia-*-cu12` can drop shared files and leave the cu13 libs half-deleted. The cleanest fix is to nuke `.venv/` and re-run the setup script.
 
 ## 🏃 Inference
 
